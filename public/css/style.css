@@ -1,0 +1,270 @@
+
+/* =========================
+   GLOBAL FONT
+========================= */
+
+body {
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 400;
+    font-style: normal;
+}
+
+
+/* =========================
+   NAVBAR
+========================= */
+
+.navbar {
+    height: 5rem;
+    background-color: white !important;
+}
+
+.fa-compass {
+    font-size: 2rem;
+    color: red;
+}
+
+.nav-link {
+    color: #222222 !important;
+}
+
+
+/* =========================
+   FOOTER
+========================= */
+
+.f-info-links a {
+    text-decoration: none;
+    color: #222222;
+}
+
+.f-info-links a:hover {
+    text-decoration: underline;
+}
+
+.f-info-links,
+.f-info-socials,
+.f-info-brand {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.f-info-socials {
+    font-size: 1.5rem;
+    gap: 1.5rem;
+}
+
+.f-info {
+    text-align: center;
+    height: 8rem;
+    background-color: #ebebeb;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: space-evenly;
+}
+
+
+/* =========================
+   LISTING CARDS
+========================= */
+
+.card {
+    border: none !important;
+    margin-bottom: 2rem;
+}
+
+.card-img-top {
+    border-radius: 1rem !important;
+    width: 100% !important;
+    object-fit: cover !important;
+}
+
+.card-body {
+    padding: 0 !important;
+}
+
+.card-text {
+    font-weight: 400 !important;
+}
+
+.listing-link {
+    text-decoration: none;
+}
+
+
+/* =========================
+   CARD HOVER EFFECT
+========================= */
+
+.card-img-overlay {
+    opacity: 0;
+}
+
+.card-img-overlay:hover {
+    opacity: 0.2;
+    background-color: white;
+}
+
+
+/* =========================
+   SHOW PAGE IMAGE
+========================= */
+
+.show-img {
+    height: 25rem;
+    object-fit: cover;
+    border-radius: 1rem;
+}
+
+
+/* =========================
+   STAR RATING
+========================= */
+
+.star-rating {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 5px;
+}
+
+.star-rating input {
+    display: none;
+}
+
+.star-rating label {
+    font-size: 2rem;
+    color: #cccccc;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.star-rating input:checked ~ label,
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+    color: #ffc107;
+}
+
+
+/* =========================
+   MAPBOX MAP
+========================= */
+
+#map {
+    height: 400px;
+    width: 100%;
+    border-radius: 15px;
+    margin-top: 20px;
+    margin-bottom: 30px;
+    overflow: hidden;
+}
+
+
+/* =========================
+   RESPONSIVE DESIGN
+========================= */
+
+@media (max-width: 768px) {
+
+    .navbar {
+        height: auto;
+    }
+
+    #map {
+        height: 300px;
+    }
+
+    .show-img {
+        height: 20rem;
+    }
+
+}
+
+/* AIRBNB STYLE MAP SECTION */
+
+.listing-map-section {
+    margin-bottom: 40px;
+}
+
+.map-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.map-heading h4 {
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.map-heading p {
+    color: #717171;
+    margin-bottom: 0;
+}
+
+.map-location-badge {
+    background: #fff0f1;
+    color: #fe424d;
+    padding: 9px 15px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.map-card {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #eeeeee;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+#map {
+    width: 100%;
+    height: 430px;
+}
+
+.custom-map-marker {
+    width: 42px;
+    height: 42px;
+    background: #fe424d;
+    color: white;
+    border: 3px solid white;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+}
+
+.custom-map-marker i {
+    transform: rotate(45deg);
+    font-size: 16px;
+}
+
+.mapboxgl-popup-content {
+    border-radius: 12px;
+    padding: 13px 18px;
+    font-weight: 600;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+@media (max-width: 768px) {
+
+    #map {
+        height: 320px;
+    }
+
+    .map-heading {
+        align-items: flex-start;
+    }
+
+}
