@@ -128,3 +128,7 @@ The objective of WanderLust is to develop a full-stack accommodation listing pla
 ---
 
 ⭐ If you like this project, consider giving it a star!
+## 📸 Project Screenshots
+
+![WanderLust Home Page](Screenshot%202026-11-29%20161610.png)
+
