@@ -1,7 +1,6 @@
 
 require('dotenv').config();
 
-const cors = require('cors');
 const express = require('express');
 const app = express();
 const mongoose = require('mongoose');
@@ -12,7 +11,12 @@ const Expresserror = require('./utils/Expresserror.js');
 
 const session = require('express-session');
 const flash = require('connect-flash');
-const MongoStore = require('connect-mongo').MongoStore;
+
+const MongoStoreModule = require('connect-mongo');
+const MongoStore =
+    MongoStoreModule.default ||
+    MongoStoreModule.MongoStore ||
+    MongoStoreModule;
 
 // Passport Authentication
 const passport = require('passport');
@@ -24,19 +28,23 @@ const listingRouter = require('./routes/listing.js');
 const reviewRouter = require('./routes/review.js');
 const userRouter = require('./routes/user.js');
 
-// MongoDB Atlas Connection
+// Environment Variables
 const MONGO_URI = process.env.ATLASDB_URL;
+const SESSION_SECRET = process.env.SESSION_SECRET;
+const PORT = process.env.PORT || 8080;
 
-mongoose.connect(MONGO_URI)
-    .then(() => {
-        console.log('MongoDB Atlas connected successfully');
-    })
-    .catch((err) => {
-        console.log('MongoDB Atlas connection error:', err);
-    });
+if (!MONGO_URI) {
+    throw new Error('ATLASDB_URL is missing in environment variables');
+}
+
+if (!SESSION_SECRET) {
+    throw new Error('SESSION_SECRET is missing in environment variables');
+}
+
+// Trust Render Proxy
+app.set('trust proxy', 1);
 
 // Basic Middlewares
-app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride('_method'));
@@ -57,17 +65,18 @@ const store = MongoStore.create({
 });
 
 store.on('error', (err) => {
-    console.log('Session Store Error:', err);
+    console.error('Session Store Error:', err);
 });
 
 // Session Middleware
 app.use(session({
-    store: store,
-    secret: process.env.SESSION_SECRET,
+    store,
+    secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
         maxAge: 7 * 24 * 60 * 60 * 1000,
         sameSite: 'lax'
     }
@@ -114,17 +123,34 @@ app.use((req, res, next) => {
 
 // Error Handler
 app.use((err, req, res, next) => {
-    const {
-        statusCode = 500,
-        message = 'Something went wrong!'
-    } = err;
+    const statusCode = err.statusCode || 500;
 
-    res.status(statusCode).render('error.ejs', { message });
+    const message = statusCode === 500
+        ? 'Something went wrong! Please try again later.'
+        : err.message;
+
+    console.error(err);
+
+    res.status(statusCode).render('error.ejs', {
+        message
+    });
 });
 
-// Server
-const PORT = process.env.PORT || 8080;
+// Start Server After MongoDB Connection
+async function startServer() {
+    try {
+        await mongoose.connect(MONGO_URI);
 
-app.listen(PORT, () => {
-    console.log(`Server is listening on port ${PORT}`);
-});
+        console.log('MongoDB Atlas connected successfully');
+
+        app.listen(PORT, () => {
+            console.log(`Server is listening on port ${PORT}`);
+        });
+
+    } catch (err) {
+        console.error('MongoDB connection failed:', err);
+        process.exit(1);
+    }
+}
+
+startServer();

@@ -2,17 +2,33 @@
 const mongoose = require('mongoose');
 const Listing = require('../models/listing.js');
 const Expresserror = require('../utils/Expresserror.js');
+const { cloudinary } = require('../cloudConfig.js');
+
+// ===================================
+// CLOUDINARY IMAGE DELETE FUNCTION
+// ===================================
+
+const deleteCloudinaryImage = async (filename) => {
+    if (!filename || filename === 'listingimage') {
+        return;
+    }
+
+    const result = await cloudinary.uploader.destroy(filename);
+
+    if (result.result !== 'ok' && result.result !== 'not found') {
+        throw new Error('Cloudinary image deletion failed');
+    }
+};
 
 // ===================================
 // MAPBOX GEOCODING FUNCTION
 // ===================================
 
 const geocodeLocation = async (location, country) => {
-
     const token = process.env.MAP_TOKEN;
 
     if (!token) {
-        throw new Expresserror(500, 'Mapbox token is missing in .env file!');
+        throw new Expresserror(500, 'Mapbox token is missing!');
     }
 
     const query = `${location}, ${country}`;
@@ -34,7 +50,10 @@ const geocodeLocation = async (location, country) => {
     const data = await response.json();
 
     if (!data.features || data.features.length === 0) {
-        throw new Expresserror(400, 'Location not found. Please enter a valid location!');
+        throw new Expresserror(
+            400,
+            'Location not found. Please enter a valid location!'
+        );
     }
 
     return {
@@ -43,16 +62,15 @@ const geocodeLocation = async (location, country) => {
     };
 };
 
-
 // ===================================
 // INDEX - SEARCH AND CATEGORY FILTER
 // ===================================
 
 module.exports.index = async (req, res) => {
-
     const { search = '', category = '' } = req.query;
 
     const allowedCategories = [
+        'Trending',
         'Mountains',
         'Beach',
         'Iconic Cities',
@@ -64,22 +82,23 @@ module.exports.index = async (req, res) => {
 
     const filter = {};
 
-    // SEARCH FILTER
     if (search.trim()) {
-
-        const safeSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const safeSearch = search.trim().replace(
+            /[.*+?^${}()|[\]\\]/g,
+            '\\$&'
+        );
 
         filter.$or = [
             { title: { $regex: safeSearch, $options: 'i' } },
             { location: { $regex: safeSearch, $options: 'i' } },
             { country: { $regex: safeSearch, $options: 'i' } }
         ];
-
     }
 
-    // CATEGORY FILTER
     if (allowedCategories.includes(category)) {
-        filter.category = category;
+        if (category !== 'Trending') {
+            filter.category = category;
+        }
     }
 
     const allListings = await Listing.find(filter);
@@ -89,27 +108,21 @@ module.exports.index = async (req, res) => {
         search,
         activeCategory: category || 'Trending'
     });
-
 };
-
 
 // ===================================
 // RENDER NEW FORM
 // ===================================
 
 module.exports.renderNewForm = (req, res) => {
-
     res.render('listings/new.ejs');
-
 };
-
 
 // ===================================
 // CREATE LISTING
 // ===================================
 
 module.exports.createListing = async (req, res) => {
-
     if (!req.user) {
         throw new Expresserror(401, 'Please login first!');
     }
@@ -119,40 +132,43 @@ module.exports.createListing = async (req, res) => {
     }
 
     const newListing = new Listing(req.body.listing);
-
     newListing.owner = req.user._id;
 
-    // CLOUDINARY IMAGE
     if (req.file) {
-
         newListing.image = {
             filename: req.file.filename,
             url: req.file.path
         };
-
     }
 
-    // MAPBOX GEOCODING
-    newListing.geometry = await geocodeLocation(
-        newListing.location,
-        newListing.country
-    );
+    try {
+        newListing.geometry = await geocodeLocation(
+            newListing.location,
+            newListing.country
+        );
 
-    await newListing.save();
+        await newListing.save();
+    } catch (error) {
+        if (req.file) {
+            try {
+                await deleteCloudinaryImage(req.file.filename);
+            } catch (deleteError) {
+                console.error('Cloudinary cleanup error:', deleteError);
+            }
+        }
+
+        throw error;
+    }
 
     req.flash('success', 'New Listing Created Successfully!');
-
     res.redirect('/listings');
-
 };
-
 
 // ===================================
 // SHOW LISTING
 // ===================================
 
 module.exports.showListing = async (req, res) => {
-
     const { id } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -160,14 +176,12 @@ module.exports.showListing = async (req, res) => {
     }
 
     const listing = await Listing.findById(id)
-
         .populate({
             path: 'reviews',
             populate: {
                 path: 'author'
             }
         })
-
         .populate('owner');
 
     if (!listing) {
@@ -178,17 +192,18 @@ module.exports.showListing = async (req, res) => {
         listing,
         mapToken: process.env.MAP_TOKEN
     });
-
 };
-
 
 // ===================================
 // RENDER EDIT FORM
 // ===================================
 
 module.exports.renderEditForm = async (req, res) => {
-
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new Expresserror(404, 'Listing Not Found');
+    }
 
     const listing = await Listing.findById(id);
 
@@ -196,20 +211,19 @@ module.exports.renderEditForm = async (req, res) => {
         throw new Expresserror(404, 'Listing Not Found');
     }
 
-    res.render('listings/edit.ejs', {
-        listing
-    });
-
+    res.render('listings/edit.ejs', { listing });
 };
-
 
 // ===================================
 // UPDATE LISTING
 // ===================================
 
 module.exports.updateListing = async (req, res) => {
-
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new Expresserror(404, 'Listing Not Found');
+    }
 
     if (!req.body.listing) {
         throw new Expresserror(400, 'Listing details are required!');
@@ -230,49 +244,64 @@ module.exports.updateListing = async (req, res) => {
         category
     } = req.body.listing;
 
+    const oldImageFilename = listing.image?.filename;
+
     listing.title = title;
     listing.description = description;
     listing.price = price;
     listing.location = location;
     listing.country = country;
+    listing.category = category;
 
-    // UPDATE CATEGORY IF PROVIDED
-    if (category) {
-        listing.category = category;
-    }
-
-    // UPDATE CLOUDINARY IMAGE
     if (req.file) {
-
         listing.image = {
             filename: req.file.filename,
             url: req.file.path
         };
-
     }
 
-    // UPDATE MAPBOX COORDINATES
-    listing.geometry = await geocodeLocation(
-        listing.location,
-        listing.country
-    );
+    try {
+        listing.geometry = await geocodeLocation(
+            listing.location,
+            listing.country
+        );
 
-    await listing.save();
+        await listing.save();
+    } catch (error) {
+        if (req.file) {
+            try {
+                await deleteCloudinaryImage(req.file.filename);
+            } catch (deleteError) {
+                console.error('Cloudinary cleanup error:', deleteError);
+            }
+        }
+
+        throw error;
+    }
+
+    // Delete OLD image only after successful database update
+    if (req.file && oldImageFilename) {
+        try {
+            await deleteCloudinaryImage(oldImageFilename);
+        } catch (error) {
+            console.error('Old image deletion error:', error);
+        }
+    }
 
     req.flash('success', 'Listing Updated Successfully!');
-
     res.redirect(`/listings/${id}`);
-
 };
-
 
 // ===================================
 // DELETE LISTING
 // ===================================
 
 module.exports.destroyListing = async (req, res) => {
-
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new Expresserror(404, 'Listing Not Found');
+    }
 
     const deletedListing = await Listing.findByIdAndDelete(id);
 
@@ -280,8 +309,15 @@ module.exports.destroyListing = async (req, res) => {
         throw new Expresserror(404, 'Listing Not Found');
     }
 
+    // Delete listing image from Cloudinary
+    try {
+        await deleteCloudinaryImage(
+            deletedListing.image?.filename
+        );
+    } catch (error) {
+        console.error('Listing image deletion error:', error);
+    }
+
     req.flash('success', 'Listing Deleted Successfully!');
-
     res.redirect('/listings');
-
 };

@@ -23,11 +23,11 @@ module.exports.createReview = async (req, res) => {
     // Assign logged-in user as review author
     newReview.author = req.user._id;
 
-    // Save review first
+    // Save review
     await newReview.save();
 
     try {
-        // Add review ID without validating unrelated listing fields
+        // Add review ID to listing
         const updatedListing = await Listing.findByIdAndUpdate(
             id,
             {
@@ -35,16 +35,15 @@ module.exports.createReview = async (req, res) => {
                     reviews: newReview._id
                 }
             },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!updatedListing) {
-            await Review.findByIdAndDelete(newReview._id);
             throw new Expresserror(404, 'Listing not found');
         }
 
     } catch (error) {
-        // Remove review if adding it to listing fails
+        // Delete saved review if listing update fails
         await Review.findByIdAndDelete(newReview._id);
         throw error;
     }
@@ -52,6 +51,7 @@ module.exports.createReview = async (req, res) => {
     req.flash('success', 'New Review Created Successfully!');
     res.redirect(`/listings/${id}`);
 };
+
 
 // DELETE REVIEW
 module.exports.destroyReview = async (req, res) => {
@@ -72,8 +72,10 @@ module.exports.destroyReview = async (req, res) => {
         throw new Expresserror(404, 'Review not found in this listing');
     }
 
+    // Delete review document
     await Review.findByIdAndDelete(reviewId);
 
+    // Remove review reference from listing
     await Listing.findByIdAndUpdate(id, {
         $pull: {
             reviews: reviewId

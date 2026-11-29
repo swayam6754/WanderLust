@@ -12,7 +12,7 @@ const listingSchema = new Schema({
         maxlength: [50, "Title cannot exceed 50 characters"],
         trim: true,
         match: [
-            /^[a-zA-Z0-9]+(?:[ /'-][a-zA-Z0-9]+)*$/,
+            /^[a-zA-Z0-9][a-zA-Z0-9 '&.,()-]*$/,
             "Please enter a valid title"
         ]
     },
@@ -55,7 +55,6 @@ const listingSchema = new Schema({
         trim: true
     },
 
-    // LISTING CATEGORY
     category: {
         type: String,
         enum: [
@@ -71,14 +70,20 @@ const listingSchema = new Schema({
         default: 'Trending'
     },
 
-    // MAPBOX GEOJSON LOCATION
     geometry: {
         type: {
             type: String,
             enum: ['Point']
         },
         coordinates: {
-            type: [Number]
+            type: [Number],
+            validate: {
+                validator: function (coordinates) {
+                    return !coordinates ||
+                        coordinates.length === 2;
+                },
+                message: "Coordinates must contain longitude and latitude"
+            }
         }
     },
 
@@ -97,10 +102,8 @@ const listingSchema = new Schema({
 
 });
 
-// GEOJSON INDEX
 listingSchema.index({ geometry: '2dsphere' });
 
-// DELETE REVIEWS WHEN LISTING IS DELETED
 listingSchema.post('findOneAndDelete', async function (listing) {
     if (listing) {
         await Review.deleteMany({

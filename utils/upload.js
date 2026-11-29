@@ -2,11 +2,17 @@
 const multer = require("multer");
 const { storage } = require("../cloudConfig.js");
 
+const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+];
+
 const fileFilter = (req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) {
+    if (allowedTypes.includes(file.mimetype)) {
         cb(null, true);
     } else {
-        cb(new Error("Only image files are allowed!"));
+        cb(new Error("Only JPG, JPEG, PNG and WEBP images are allowed!"));
     }
 };
 

@@ -1,6 +1,21 @@
 
 <% layout("/layouts/boilerplate") %>
 
+<%
+    const categories = [
+        'Trending',
+        'Mountains',
+        'Beach',
+        'Iconic Cities',
+        'Cabins',
+        'Arctic',
+        'Camping',
+        'Lakefront'
+    ];
+
+    const selectedCategory = listing.category || 'Trending';
+%>
+
 <div class="container mt-4 mb-5">
     <div class="row">
         <div class="col-12 col-md-8 offset-md-2">
@@ -39,6 +54,7 @@
                     <label for="description" class="form-label">
                         Description
                     </label>
+
                     <textarea
                         id="description"
                         name="listing[description]"
@@ -48,6 +64,7 @@
                         minlength="10"
                         required
                     ><%= listing.description %></textarea>
+
                     <div class="invalid-feedback">
                         Please enter a valid description.
                     </div>
@@ -58,17 +75,25 @@
                     <label for="category" class="form-label">
                         Category
                     </label>
-                    <input
+
+                    <select
                         id="category"
                         name="listing[category]"
-                        value="<%= listing.category || '' %>"
-                        placeholder="Enter category"
-                        type="text"
-                        class="form-control"
+                        class="form-select"
                         required
                     >
+                        <% categories.forEach(category => { %>
+                            <option
+                                value="<%= category %>"
+                                <%= selectedCategory === category ? 'selected' : '' %>
+                            >
+                                <%= category %>
+                            </option>
+                        <% }) %>
+                    </select>
+
                     <div class="invalid-feedback">
-                        Please enter a category.
+                        Please select a category.
                     </div>
                 </div>
 
@@ -108,6 +133,7 @@
                 <!-- PRICE -->
                 <div class="mb-3">
                     <label for="price" class="form-label">Price</label>
+
                     <input
                         id="price"
                         name="listing[price]"
@@ -118,6 +144,7 @@
                         class="form-control"
                         required
                     >
+
                     <div class="invalid-feedback">
                         Please enter a valid price.
                     </div>
@@ -126,6 +153,7 @@
                 <!-- COUNTRY -->
                 <div class="mb-3">
                     <label for="country" class="form-label">Country</label>
+
                     <input
                         id="country"
                         name="listing[country]"
@@ -136,6 +164,7 @@
                         class="form-control"
                         required
                     >
+
                     <div class="invalid-feedback">
                         Please enter country.
                     </div>
@@ -144,6 +173,7 @@
                 <!-- LOCATION -->
                 <div class="mb-3">
                     <label for="location" class="form-label">Location</label>
+
                     <input
                         id="location"
                         name="listing[location]"
@@ -154,13 +184,15 @@
                         class="form-control"
                         required
                     >
+
                     <div class="invalid-feedback">
                         Please enter location.
                     </div>
                 </div>
 
-                <!-- SUBMIT -->
+                <!-- BUTTONS -->
                 <button type="submit" class="btn btn-dark">
+                    <i class="fa-solid fa-pen-to-square"></i>
                     Update Listing
                 </button>
 

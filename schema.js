@@ -5,12 +5,14 @@ const Joi = require('joi');
 const listingSchema = Joi.object({
     listing: Joi.object({
         title: Joi.string()
+            .trim()
             .required()
             .min(3)
             .max(50)
-            .pattern(/^[a-zA-Z]+(?:[ -][a-zA-Z]+)*$/),
+            .pattern(/^[a-zA-Z0-9][a-zA-Z0-9 '&.,()-]*$/),
 
         description: Joi.string()
+            .trim()
             .required()
             .min(10),
 
@@ -20,13 +22,15 @@ const listingSchema = Joi.object({
 
         price: Joi.number()
             .required()
-            .min(0),
+            .min(1),
 
         location: Joi.string()
+            .trim()
             .required()
             .min(2),
 
         country: Joi.string()
+            .trim()
             .required()
             .min(2),
 
@@ -42,7 +46,9 @@ const listingSchema = Joi.object({
                 'Lakefront'
             )
             .required()
-    }).required()
+    }).required(),
+
+    unknown: false
 });
 
 // Review Validation Schema
@@ -54,9 +60,12 @@ const reviewSchema = Joi.object({
             .max(5),
 
         comment: Joi.string()
+            .trim()
             .required()
             .min(5)
-    }).required()
+    }).required(),
+
+    unknown: false
 });
 
 module.exports = { listingSchema, reviewSchema };
